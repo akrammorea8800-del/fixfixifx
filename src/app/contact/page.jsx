@@ -44,6 +44,7 @@ export default function ContactPage() {
     const email = emailInput ?? user?.email ?? '';
     const [subject, setSubject] = useState('');
     const [message, setMessage] = useState('');
+    const [consent, setConsent] = useState(false);
 
     // États UI
     const [errors, setErrors] = useState({});
@@ -87,6 +88,11 @@ export default function ContactPage() {
             newErrors.message = "Сообщение не может превышать 2000 символов.";
         }
 
+        // Consentement : case obligatoire (152-ФЗ)
+        if (!consent) {
+            newErrors.consent = "Требуется согласие на обработку персональных данных";
+        }
+
         setErrors(newErrors);
         return Object.keys(newErrors).length === 0;
     };
@@ -111,7 +117,7 @@ export default function ContactPage() {
             const response = await fetch('/api/contact', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, email, subject, message }),
+                body: JSON.stringify({ name, email, subject, message, consent }),
             });
 
             if (!response.ok) {
@@ -222,6 +228,16 @@ export default function ContactPage() {
                                 </div>
 
                                 {/* Bouton Submit */}
+                                <div className="space-y-2">
+                                    <label className="flex items-start gap-2 text-sm text-gray-700">
+                                        <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-0.5 rounded border-gray-300" />
+                                        <span>
+                                            Я согласен на <Link href="/mentions-legales#politique-confidentialite" className="text-indigo-600 hover:underline">обработку персональных данных</Link> в соответствии с политикой конфиденциальности.
+                                        </span>
+                                    </label>
+                                    {errors.consent && <p className="text-red-500 text-sm">{errors.consent}</p>}
+                                </div>
+
                                 <Button type="submit" disabled={isSubmitting} className="w-full">
                                     {isSubmitting ? (
                                         <>

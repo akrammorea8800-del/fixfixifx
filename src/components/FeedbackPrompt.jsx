@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
+import Link from 'next/link';
 
 export default function FeedbackPrompt() {
     const [open, setOpen] = useState(false);
@@ -24,6 +25,12 @@ export default function FeedbackPrompt() {
         setSaving(true);
         setError('');
         const values = new FormData(event.currentTarget);
+        const consent = values.get('consent') === 'on';
+        if (!consent) {
+            setError('Требуется согласие на обработку персональных данных.');
+            setSaving(false);
+            return;
+        }
         try {
             const response = await fetch('/api/contact', {
                 method: 'POST',
@@ -33,6 +40,7 @@ export default function FeedbackPrompt() {
                     email: values.get('email'),
                     message: values.get('message'),
                     subject: 'Отзыв о сайте',
+                    consent,
                 }),
             });
             if (!response.ok) throw new Error('Не удалось сохранить отзыв. Проверьте поля и попробуйте ещё раз.');
@@ -62,6 +70,10 @@ export default function FeedbackPrompt() {
                     <textarea name="message" required minLength={20} maxLength={2000} rows={3} className="mt-1 w-full resize-y rounded-md border border-gray-300 px-3 py-2 font-normal" />
                 </label>
                 {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
+                <label className="flex items-start gap-2 text-sm text-gray-700">
+                    <input type="checkbox" name="consent" required className="mt-0.5 rounded border-gray-300" />
+                    <span>Я согласен на <Link href="/mentions-legales#politique-confidentialite" className="text-indigo-600 hover:underline">обработку персональных данных</Link> в соответствии с политикой конфиденциальности.</span>
+                </label>
                 <button disabled={saving} className="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{saving ? 'Сохранение…' : 'Отправить отзыв'}</button>
                 <button type="button" onClick={close} className="w-full py-1 text-sm text-gray-500 hover:text-gray-800">Не сейчас</button>
             </form>
